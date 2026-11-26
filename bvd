@@ -51,12 +51,39 @@
                         class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-center text-lg tracking-widest font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     <p class="text-[11px] text-slate-400 mt-1.5 text-center">PIN inicial por defecto: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-bold">1234</code></p>
                 </div>
+                <div class="text-center">
+                    <button type="button" onclick="toggleAdminRecoveryView(true)" class="text-xs text-blue-600 hover:underline font-medium">
+                        ¿Olvidaste tu PIN? Recuperar acceso
+                    </button>
+                </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeAdminModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">
                         Cancelar
                     </button>
                     <button type="button" onclick="verifyAdminPin()" class="px-4 py-2 text-xs font-semibold text-slate-900 bg-amber-400 hover:bg-amber-500 rounded-xl transition flex items-center gap-1.5">
                         <i class="fa-solid fa-unlock"></i> Desbloquear
+                    </button>
+                </div>
+            </div>
+            <!-- Vista de Recuperación de PIN con Clave Maestra -->
+            <div id="admin-recovery-view" class="hidden p-6 space-y-4">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                    <i class="fa-solid fa-key text-amber-600 mr-1"></i>
+                    Ingresa tu <strong>Clave Maestra de Recuperación</strong> para restablecer el PIN a <code>1234</code> en todos los dispositivos.
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Clave Maestra (PUK)</label>
+                    <input type="password" id="admin-recovery-input" placeholder="Ingresa tu clave maestra..."
+                        onkeydown="if(event.key==='Enter') recoverAdminPin()"
+                        class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-center text-sm font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1.5 text-center">Clave maestra inicial: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-bold">RECUPERAR2026</code></p>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" onclick="toggleAdminRecoveryView(false)" class="text-xs text-slate-500 hover:underline font-medium">
+                        ← Volver al PIN
+                    </button>
+                    <button type="button" onclick="recoverAdminPin()" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> Restablecer a 1234
                     </button>
                 </div>
             </div>
@@ -72,6 +99,16 @@
                             class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         <button type="button" onclick="changeAdminPin()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl">
                             Guardar PIN
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Personalizar Clave Maestra de Recuperación</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-recovery-key" maxlength="25" placeholder="Nueva palabra clave de respaldo"
+                            class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="button" onclick="changeRecoveryKey()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">
+                            Guardar Clave
                         </button>
                     </div>
                 </div>
@@ -304,6 +341,14 @@
 
             <!-- Botones de Acción Principal -->
             <div class="flex flex-wrap items-center gap-2">
+                <!-- Identificación del Bodeguero en Turno -->
+                <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 gap-2">
+                    <i class="fa-solid fa-user-helmet-safety text-sky-400 text-xs"></i>
+                    <input type="text" id="operator-name-input" placeholder="Tu nombre / Turno..."
+                        onchange="saveOperatorName(this.value)"
+                        class="bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none w-32 sm:w-36 font-medium">
+                </div>
+
                 <!-- Botón Acceso / Estado Administrador -->
                 <button id="btn-admin-toggle" onclick="openAdminModal()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
                     <i id="admin-lock-icon" class="fa-solid fa-lock"></i>
@@ -401,6 +446,46 @@
             </div>
         </section>
 
+        <!-- Barra de Progreso del Conteo Cíclico Diario -->
+        <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-list-check"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Avance del Conteo Cíclico Hoy</h3>
+                        <p id="cycle-progress-detail" class="text-[11px] text-slate-500">0 de 0 códigos verificados por bodega</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="resetDailyCountMarks()" class="admin-only hidden text-[11px] text-amber-700 hover:underline font-semibold">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Reiniciar conteo del día
+                    </button>
+                    <span id="cycle-progress-percent" class="text-lg font-extrabold text-emerald-600">0%</span>
+                </div>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200/70">
+                <div id="cycle-progress-bar" class="bg-gradient-to-r from-blue-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <!-- Filtros Rápidos con Un Clic -->
+        <section class="flex flex-wrap items-center gap-2">
+            <button type="button" data-quick="ALL" onclick="setQuickFilter('ALL')"
+                class="quick-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-slate-800 text-white shadow-xs">
+                <i class="fa-solid fa-layer-group"></i> Todos <span id="qf-count-all" class="bg-white/20 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+            </button>
+            <button type="button" data-quick="RELOC" onclick="setQuickFilter('RELOC')"
+                class="quick-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+                <i class="fa-solid fa-dolly text-amber-600"></i> Con Reubicaciones <span id="qf-count-reloc" class="bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+            </button>
+            <button type="button" data-quick="VERIFIED" onclick="setQuickFilter('VERIFIED')"
+                class="quick-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+                <i class="fa-solid fa-circle-check text-emerald-600"></i> Verificados Hoy <span id="qf-count-verified" class="bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+            </button>
+        </section>
+
         <!-- Barra de Herramientas, Filtros y Acciones Masivas -->
         <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex flex-col sm:flex-row flex-1 gap-3">
@@ -456,17 +541,22 @@
                 </span>
             </div>
 
-            <div class="overflow-x-auto">
+            <!-- Vista en Tarjetas Apilables (Optimizada para Celular < 768px) -->
+            <div id="mobile-cards-container" class="md:hidden divide-y divide-slate-200 bg-slate-50/40 p-3 space-y-3"></div>
+
+            <!-- Vista en Tabla Completa (Escritorio y Tablet >= 768px) -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-100/80 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                            <th class="py-3.5 px-4 font-bold">SKU / Código</th>
+                            <th class="py-3.5 px-4 font-bold">Estado / SKU</th>
                             <th class="py-3.5 px-4 font-bold">Descripción del Artículo</th>
                             <th class="py-3.5 px-4 font-bold">Ubicación</th>
                             <th class="py-3.5 px-4 font-bold">Reubicaciones</th>
                             <th class="py-3.5 px-4 font-bold text-center">ABC</th>
                             <th class="py-3.5 px-4 font-bold text-right">Stock Sistema</th>
                             <th class="py-3.5 px-4 font-bold text-center bg-blue-50/70 text-blue-800">Existencia Física (Editable)</th>
+                            <th class="py-3.5 px-4 font-bold text-center">Conteo</th>
                             <th class="admin-only hidden py-3.5 px-4 font-bold text-center">Acciones</th>
                         </tr>
                     </thead>
@@ -519,16 +609,19 @@
     <script>
         let CLOUD_API_URL = /*EMBEDDED_CLOUD_URL_START*/""/*EMBEDDED_CLOUD_URL_END*/;
         let ADMIN_PIN = /*EMBEDDED_ADMIN_PIN_START*/"1234"/*EMBEDDED_ADMIN_PIN_END*/;
+        let RECOVERY_KEY = /*EMBEDDED_RECOVERY_KEY_START*/"RECUPERAR2026"/*EMBEDDED_RECOVERY_KEY_END*/;
         let isAdminMode = false;
+        let operatorName = '';
+        let quickFilter = 'ALL';
 
         const DEFAULT_INVENTORY = /*EMBEDDED_DATA_START*/[
-            { sku: 'DET-001', descripcion: 'Detergente Industrial Biodegradable 20L', ubicacion: 'A-01-01', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 120, fisico: 120, minimo: 30, costo: 18.50, observacion: 'Conteo inicial verificado' },
-            { sku: 'PAP-014', descripcion: 'Rollo Papel Kraft Embalaje 90cm x 200m', ubicacion: 'A-02-04', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 45, fisico: 42, minimo: 15, costo: 24.00, observacion: '3 rollos dañados por humedad en recepción' },
-            { sku: 'JAB-022', descripcion: 'Jabón Líquido Antibacterial Galón 3.8L', ubicacion: 'B-01-02', reubicacion: '', unidad: 'UND', abc: 'B', sistema: 80, fisico: 80, minimo: 25, costo: 6.75, observacion: '' },
-            { sku: 'ACE-105', descripcion: 'Aceite Lubricante Sintético ISO 68 - 5L', ubicacion: 'B-03-01', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 18, fisico: 18, minimo: 20, costo: 32.00, observacion: 'Solicitar reposición urgente a compras' },
-            { sku: 'ARR-301', descripcion: 'Saco Arroz Grado 1 Exportación 50kg', ubicacion: 'C-01-05', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 200, fisico: 203, minimo: 50, costo: 41.00, observacion: 'Sobrante de 3 sacos lote anterior sin ingresar' },
-            { sku: 'LIMP-08', descripcion: 'Desinfectante Multiusos Aroma Pino 5L', ubicacion: 'B-02-03', reubicacion: '', unidad: 'UND', abc: 'B', sistema: 60, fisico: 60, minimo: 15, costo: 5.20, observacion: '' },
-            { sku: 'FIL-402', descripcion: 'Filtro Hidráulico Alta Presión Serie X', ubicacion: 'D-04-01', reubicacion: '', unidad: 'UND', abc: 'C', sistema: 12, fisico: 10, minimo: 5, costo: 48.90, observacion: 'Faltante de 2 unidades en revisión' }
+            { sku: 'DET-001', descripcion: 'Detergente Industrial Biodegradable 20L', ubicacion: 'A-01-01', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 120, fisico: 120, minimo: 30, costo: 18.50, observacion: 'Conteo inicial verificado', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'PAP-014', descripcion: 'Rollo Papel Kraft Embalaje 90cm x 200m', ubicacion: 'A-02-04', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 45, fisico: 42, minimo: 15, costo: 24.00, observacion: '3 rollos dañados por humedad en recepción', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'JAB-022', descripcion: 'Jabón Líquido Antibacterial Galón 3.8L', ubicacion: 'B-01-02', reubicacion: '', unidad: 'UND', abc: 'B', sistema: 80, fisico: 80, minimo: 25, costo: 6.75, observacion: '', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'ACE-105', descripcion: 'Aceite Lubricante Sintético ISO 68 - 5L', ubicacion: 'B-03-01', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 18, fisico: 18, minimo: 20, costo: 32.00, observacion: 'Solicitar reposición urgente a compras', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'ARR-301', descripcion: 'Saco Arroz Grado 1 Exportación 50kg', ubicacion: 'C-01-05', reubicacion: '', unidad: 'UND', abc: 'A', sistema: 200, fisico: 203, minimo: 50, costo: 41.00, observacion: 'Sobrante de 3 sacos lote anterior sin ingresar', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'LIMP-08', descripcion: 'Desinfectante Multiusos Aroma Pino 5L', ubicacion: 'B-02-03', reubicacion: '', unidad: 'UND', abc: 'B', sistema: 60, fisico: 60, minimo: 15, costo: 5.20, observacion: '', contadoHoy: false, contadoPor: '', contadoHora: '' },
+            { sku: 'FIL-402', descripcion: 'Filtro Hidráulico Alta Presión Serie X', ubicacion: 'D-04-01', reubicacion: '', unidad: 'UND', abc: 'C', sistema: 12, fisico: 10, minimo: 5, costo: 48.90, observacion: 'Faltante de 2 unidades en revisión', contadoHoy: false, contadoPor: '', contadoHora: '' }
         ]/*EMBEDDED_DATA_END*/;
 
         let inventoryData = [];
@@ -629,6 +722,13 @@
             try {
                 const savedPin = localStorage.getItem('inventario_admin_pin_v1');
                 if (savedPin) ADMIN_PIN = savedPin;
+                const savedRec = localStorage.getItem('inventario_recovery_key_v1');
+                if (savedRec) RECOVERY_KEY = savedRec;
+                const savedOp = localStorage.getItem('inventario_operator_name_v1');
+                if (savedOp) {
+                    operatorName = savedOp;
+                    document.getElementById('operator-name-input').value = savedOp;
+                }
             } catch (e) {}
 
             applyRolePermissions();
@@ -639,6 +739,72 @@
                 startCloudSyncLoop();
             }
         });
+
+        function saveOperatorName(val) {
+            operatorName = String(val || '').trim();
+            try {
+                localStorage.setItem('inventario_operator_name_v1', operatorName);
+            } catch (e) {}
+            if (operatorName) {
+                showToast(`Turno registrado: ${operatorName}`, 'info');
+            }
+        }
+
+        function getActiveOperator() {
+            const inputVal = document.getElementById('operator-name-input')?.value.trim();
+            if (inputVal) operatorName = inputVal;
+            return operatorName || (isAdminMode ? 'Administrador' : 'Bodeguero sin nombre');
+        }
+
+        function markItemVerified(item) {
+            const now = new Date();
+            const hora = now.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+            item.contadoHoy = true;
+            item.contadoPor = getActiveOperator();
+            item.contadoHora = hora;
+        }
+
+        function toggleVerifyItem(index) {
+            const item = inventoryData[index];
+            if (!item) return;
+            if (item.contadoHoy) {
+                item.contadoHoy = false;
+                item.contadoPor = '';
+                item.contadoHora = '';
+                logAudit(item.sku, 'Desmarcar Conteo', 'Se marcó nuevamente como pendiente de contar.');
+            } else {
+                markItemVerified(item);
+                logAudit(item.sku, 'Conteo Verificado ✓', `Verificado (${item.fisico} ${item.unidad || 'UND'})`);
+            }
+            saveToStorage();
+            renderAll();
+        }
+
+        function resetDailyCountMarks() {
+            if (!requireAdmin()) return;
+            inventoryData.forEach(it => {
+                it.contadoHoy = false;
+                it.contadoPor = '';
+                it.contadoHora = '';
+            });
+            logAudit('SISTEMA', 'Nuevo Turno / Día', 'Se reiniciaron las marcas de conteo diario.');
+            saveToStorage();
+            renderAll();
+            showToast('Conteo diario reiniciado. Todos los ítems vuelven a Pendientes.', 'info');
+        }
+
+        function setQuickFilter(filterKey) {
+            quickFilter = filterKey;
+            currentPage = 1;
+            document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+                if (btn.dataset.quick === filterKey) {
+                    btn.className = 'quick-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-slate-800 text-white shadow-xs';
+                } else {
+                    btn.className = 'quick-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+                }
+            });
+            renderTable();
+        }
 
         function applyRolePermissions() {
             document.querySelectorAll('.admin-only').forEach(el => {
@@ -670,9 +836,11 @@
         function openAdminModal() {
             const modal = document.getElementById('admin-modal');
             const loginView = document.getElementById('admin-login-view');
+            const recoveryView = document.getElementById('admin-recovery-view');
             const manageView = document.getElementById('admin-manage-view');
             const title = document.getElementById('admin-modal-title');
 
+            recoveryView.classList.add('hidden');
             if (isAdminMode) {
                 title.textContent = 'Panel de Administrador';
                 loginView.classList.add('hidden');
@@ -687,6 +855,62 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+        }
+
+        function toggleAdminRecoveryView(showRecovery) {
+            const loginView = document.getElementById('admin-login-view');
+            const recoveryView = document.getElementById('admin-recovery-view');
+            const title = document.getElementById('admin-modal-title');
+            if (showRecovery) {
+                title.textContent = 'Recuperar PIN de Administrador';
+                loginView.classList.add('hidden');
+                recoveryView.classList.remove('hidden');
+                document.getElementById('admin-recovery-input').value = '';
+                setTimeout(() => document.getElementById('admin-recovery-input').focus(), 100);
+            } else {
+                title.textContent = 'Acceso Administrador';
+                recoveryView.classList.add('hidden');
+                loginView.classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+            }
+        }
+
+        function recoverAdminPin() {
+            const enteredKey = document.getElementById('admin-recovery-input').value.trim();
+            if (enteredKey.toUpperCase() === String(RECOVERY_KEY).toUpperCase()) {
+                ADMIN_PIN = '1234';
+                try {
+                    localStorage.setItem('inventario_admin_pin_v1', '1234');
+                } catch (e) {}
+                isAdminMode = true;
+                applyRolePermissions();
+                renderTable();
+                closeAdminModal();
+                logAudit('SEGURIDAD', 'Recuperación de PIN', 'El PIN fue restablecido a 1234 mediante Clave Maestra.');
+                saveToStorage();
+                showToast('PIN restablecido a 1234 y sesión de Administrador desbloqueada.', 'success');
+            } else {
+                showToast('Clave Maestra incorrecta.', 'error');
+                document.getElementById('admin-recovery-input').value = '';
+                document.getElementById('admin-recovery-input').focus();
+            }
+        }
+
+        function changeRecoveryKey() {
+            if (!requireAdmin()) return;
+            const newKey = document.getElementById('new-recovery-key').value.trim();
+            if (newKey.length < 5) {
+                showToast('La Clave Maestra debe tener al menos 5 caracteres.', 'error');
+                return;
+            }
+            RECOVERY_KEY = newKey;
+            try {
+                localStorage.setItem('inventario_recovery_key_v1', newKey);
+            } catch (e) {}
+            document.getElementById('new-recovery-key').value = '';
+            logAudit('SEGURIDAD', 'Cambio Clave Maestra', 'Se actualizó la clave de recuperación en la nube.');
+            saveToStorage();
+            showToast('Clave Maestra actualizada correctamente.', 'success');
         }
 
         function closeAdminModal() {
@@ -711,6 +935,7 @@
         }
 
         function changeAdminPin() {
+            if (!requireAdmin()) return;
             const newPin = document.getElementById('new-admin-pin').value.trim();
             if (newPin.length < 4) {
                 showToast('El nuevo PIN debe tener al menos 4 caracteres.', 'error');
@@ -721,7 +946,9 @@
                 localStorage.setItem('inventario_admin_pin_v1', newPin);
             } catch (e) {}
             document.getElementById('new-admin-pin').value = '';
-            showToast('PIN de Administrador actualizado correctamente.', 'success');
+            logAudit('SEGURIDAD', 'Cambio de PIN Global', 'Se actualizó la contraseña de Administrador en la nube para todos los dispositivos.');
+            saveToStorage();
+            showToast('PIN actualizado globalmente para todos los dispositivos.', 'success');
         }
 
         function logoutAdmin() {
@@ -740,7 +967,6 @@
             }
             return true;
         }
-        });
 
         async function loadInitialData() {
             const idbData = await loadFromIndexedDB();
@@ -810,6 +1036,8 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         items: inventoryData,
+                        adminPin: ADMIN_PIN,
+                        recoveryKey: RECOVERY_KEY,
                         updatedAt: new Date().toISOString()
                     })
                 });
@@ -841,6 +1069,20 @@
                     data = JSON.parse(text);
                 } catch (parseErr) {
                     throw new Error('Google devolvió HTML en lugar de JSON. Revisa que el acceso sea "Cualquier persona".');
+                }
+
+                if (data && data.adminPin && String(data.adminPin).trim().length >= 4) {
+                    ADMIN_PIN = String(data.adminPin).trim();
+                    try {
+                        localStorage.setItem('inventario_admin_pin_v1', ADMIN_PIN);
+                    } catch (e) {}
+                }
+
+                if (data && data.recoveryKey && String(data.recoveryKey).trim().length >= 5) {
+                    RECOVERY_KEY = String(data.recoveryKey).trim();
+                    try {
+                        localStorage.setItem('inventario_recovery_key_v1', RECOVERY_KEY);
+                    } catch (e) {}
                 }
 
                 if (data && Array.isArray(data.items) && data.items.length > 0) {
@@ -966,8 +1208,9 @@
         function logAudit(sku, accion, detalle) {
             const now = new Date();
             const timestamp = now.toLocaleDateString('es-EC') + ' ' + now.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-            auditLogs.unshift({ timestamp, sku, accion, detalle });
-            if (auditLogs.length > 100) auditLogs.pop();
+            const operador = getActiveOperator();
+            auditLogs.unshift({ timestamp, sku, accion, detalle, operador });
+            if (auditLogs.length > 150) auditLogs.pop();
             updateAuditBadge();
         }
 
@@ -989,6 +1232,8 @@
             let quiebres = 0;
             let valorFisico = 0;
             let valorSistema = 0;
+            let verifiedCount = 0;
+            let relocCount = 0;
 
             inventoryData.forEach(item => {
                 const sis = Number(item.sistema) || 0;
@@ -1007,14 +1252,15 @@
                     discrepancias++;
                 }
 
-                if (fis <= min) {
-                    quiebres++;
-                }
+                if (fis <= min) quiebres++;
+                if (item.contadoHoy) verifiedCount++;
+                if (String(item.reubicacion || '').trim() !== '') relocCount++;
             });
 
             const totalItems = inventoryData.length;
             const eri = totalItems > 0 ? ((itemsExactos / totalItems) * 100).toFixed(1) : '100.0';
             const valorDiff = valorFisico - valorSistema;
+            const cyclePct = totalItems > 0 ? Math.round((verifiedCount / totalItems) * 100) : 0;
 
             document.getElementById('kpi-total-fisico').textContent = totalFisico.toLocaleString('es-EC');
             document.getElementById('kpi-total-sistema').textContent = `Sistema ERP: ${totalSistema.toLocaleString('es-EC')} unds.`;
@@ -1030,10 +1276,20 @@
             document.getElementById('kpi-valor-total').textContent = `$${valorFisico.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             const diffSign = valorDiff > 0 ? '+' : '';
             document.getElementById('kpi-valor-diff').textContent = `Diferencia: ${diffSign}$${valorDiff.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            // Actualizar barra de avance cíclico y contadores de filtros rápidos
+            document.getElementById('cycle-progress-bar').style.width = `${cyclePct}%`;
+            document.getElementById('cycle-progress-percent').textContent = `${cyclePct}%`;
+            document.getElementById('cycle-progress-detail').textContent = `${verifiedCount} de ${totalItems} códigos verificados hoy`;
+
+            document.getElementById('qf-count-all').textContent = totalItems;
+            document.getElementById('qf-count-reloc').textContent = relocCount;
+            document.getElementById('qf-count-verified').textContent = verifiedCount;
         }
 
         function renderTable() {
             const tbody = document.getElementById('inventory-tbody');
+            const mobileContainer = document.getElementById('mobile-cards-container');
             const emptyState = document.getElementById('empty-state');
             const paginationBar = document.getElementById('pagination-bar');
             const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
@@ -1041,6 +1297,7 @@
             const abcFilter = document.getElementById('filter-abc').value;
 
             tbody.innerHTML = '';
+            mobileContainer.innerHTML = '';
 
             const filtered = inventoryData
                 .map((item, originalIndex) => ({ ...item, originalIndex }))
@@ -1056,6 +1313,10 @@
                     const min = Number(item.minimo) || 0;
                     const diff = fis - sis;
 
+                    let matchesQuick = true;
+                    if (quickFilter === 'RELOC') matchesQuick = String(item.reubicacion || '').trim() !== '';
+                    if (quickFilter === 'VERIFIED') matchesQuick = Boolean(item.contadoHoy);
+
                     let matchesStatus = true;
                     if (statusFilter === 'EXACT') matchesStatus = (diff === 0);
                     if (statusFilter === 'DIFF') matchesStatus = (diff !== 0);
@@ -1063,7 +1324,7 @@
 
                     const matchesAbc = (abcFilter === 'ALL') || (item.abc === abcFilter);
 
-                    return matchesSearch && matchesStatus && matchesAbc;
+                    return matchesSearch && matchesQuick && matchesStatus && matchesAbc;
                 });
 
             if (filtered.length === 0) {
@@ -1090,6 +1351,7 @@
             paginatedItems.forEach(item => {
                 const sis = Number(item.sistema) || 0;
                 const fis = Number(item.fisico) || 0;
+                const diff = fis - sis;
                 const idx = item.originalIndex;
 
                 const abcColors = {
@@ -1098,15 +1360,27 @@
                     'C': 'bg-slate-100 text-slate-700 border-slate-200'
                 };
 
+                const diffBadge = diff === 0
+                    ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Cuadrado</span>`
+                    : diff < 0
+                        ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">Faltante: ${diff}</span>`
+                        : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">Sobrante: +${diff}</span>`;
+
+                // 1. Renderizar Fila de Tabla (Escritorio)
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50/90 transition group';
+                tr.className = `${item.contadoHoy ? 'bg-emerald-50/30' : 'hover:bg-slate-50/90'} transition group`;
                 tr.innerHTML = `
                     <td class="py-3 px-4 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">
-                        ${escapeHtml(item.sku)}
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${item.contadoHoy ? 'bg-emerald-500' : 'bg-slate-300'}" title="${item.contadoHoy ? 'Contado hoy' : 'Pendiente'}"></span>
+                            <span>${escapeHtml(item.sku)}</span>
+                        </div>
+                        <div class="mt-1">${diffBadge}</div>
                     </td>
                     <td class="py-3 px-4">
                         <div class="font-medium text-slate-800">${escapeHtml(item.descripcion)}</div>
                         ${item.observacion ? `<div class="text-[11px] text-slate-500 mt-0.5"><i class="fa-regular fa-comment-dots mr-1 text-blue-400"></i>${escapeHtml(item.observacion)}</div>` : ''}
+                        ${item.contadoHoy && item.contadoPor ? `<div class="text-[11px] text-emerald-700 font-medium mt-0.5"><i class="fa-solid fa-user-check mr-1"></i>Contado por ${escapeHtml(item.contadoPor)} (${escapeHtml(item.contadoHora || '')})</div>` : ''}
                     </td>
                     <td class="py-3 px-4 whitespace-nowrap">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
@@ -1151,6 +1425,13 @@
                             </button>
                         </div>
                     </td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <button type="button" onclick="toggleVerifyItem(${idx})"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1 mx-auto ${item.contadoHoy ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200'}">
+                            <i class="fa-solid ${item.contadoHoy ? 'fa-circle-check' : 'fa-check'}"></i>
+                            <span>${item.contadoHoy ? 'Listo' : 'Verificar'}</span>
+                        </button>
+                    </td>
                     <td class="${isAdminMode ? '' : 'hidden'} py-3 px-4 text-center whitespace-nowrap">
                         <div class="flex items-center justify-center gap-1">
                             <button type="button" onclick="openModal(${idx})" title="Editar ficha completa"
@@ -1165,6 +1446,73 @@
                     </td>
                 `;
                 tbody.appendChild(tr);
+
+                // 2. Renderizar Tarjeta Apilable (Celular)
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl p-4 shadow-xs border ${item.contadoHoy ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'} space-y-3`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-mono text-xs font-extrabold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(item.sku)}</span>
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded border ${abcColors[item.abc] || abcColors['C']}">Clase ${escapeHtml(item.abc || 'C')}</span>
+                                ${diffBadge}
+                            </div>
+                            <h4 class="font-semibold text-sm text-slate-900 mt-1.5 leading-snug">${escapeHtml(item.descripcion)}</h4>
+                        </div>
+                        <button type="button" onclick="toggleVerifyItem(${idx})"
+                            class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1 ${item.contadoHoy ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 border border-slate-300'}">
+                            <i class="fa-solid ${item.contadoHoy ? 'fa-circle-check' : 'fa-check'}"></i>
+                            <span>${item.contadoHoy ? 'Verificado' : 'Verificar'}</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                        <span><i class="fa-solid fa-location-dot text-blue-500 mr-1"></i>Ubicación: <strong>${escapeHtml(item.ubicacion || 'S/U')}</strong></span>
+                        <span>Sistema ERP: <strong class="text-slate-800">${sis}</strong></span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 bg-blue-50/70 p-2.5 rounded-xl border border-blue-200/80">
+                        <span class="text-xs font-bold text-blue-900">Existencia Física:</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adjustPhysical(${idx}, -1)"
+                                class="w-10 h-10 rounded-xl bg-white border border-slate-300 active:bg-red-100 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <input type="number" min="0" value="${fis}"
+                                oninput="debouncedInlineUpdate(${idx}, 'fisico', this.value)"
+                                onchange="updateInlineField(${idx}, 'fisico', this.value)"
+                                class="editable-input w-20 h-10 text-center text-base font-extrabold text-blue-950 bg-white border border-blue-400 rounded-xl">
+                            <button type="button" onclick="adjustPhysical(${idx}, 1)"
+                                class="w-10 h-10 rounded-xl bg-white border border-slate-300 active:bg-emerald-100 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-amber-800 mb-1"><i class="fa-solid fa-dolly mr-1"></i>Reubicación / Novedad en Bodega:</label>
+                        <input type="text" value="${escapeHtml(item.reubicacion || '')}"
+                            placeholder="Ej. Mover a Pasillo B - Rack 03..."
+                            oninput="debouncedTextUpdate(${idx}, 'reubicacion', this.value)"
+                            onchange="updateTextField(${idx}, 'reubicacion', this.value)"
+                            class="editable-input w-full px-3 py-2 text-xs text-slate-800 bg-amber-50/50 border border-amber-300 rounded-xl focus:bg-white">
+                    </div>
+
+                    ${item.contadoHoy && item.contadoPor ? `<div class="text-[11px] text-emerald-700 font-medium flex items-center justify-between pt-1 border-t border-slate-100"><span><i class="fa-solid fa-user-check mr-1"></i>Contado por: <strong>${escapeHtml(item.contadoPor)}</strong></span><span>${escapeHtml(item.contadoHora || '')}</span></div>` : ''}
+
+                    ${isAdminMode ? `
+                        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="openModal(${idx})" class="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i>Editar Ficha
+                            </button>
+                            <button type="button" onclick="deleteItem(${idx})" class="px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 rounded-lg">
+                                <i class="fa-solid fa-trash-can mr-1"></i>Eliminar
+                            </button>
+                        </div>
+                    ` : ''}
+                `;
+                mobileContainer.appendChild(card);
             });
         }
 
@@ -1181,6 +1529,7 @@
             if (prev === next) return;
 
             item.fisico = next;
+            markItemVerified(item);
             logAudit(item.sku, 'Conteo Rápido', `Existencia física: ${prev} → ${next} ${item.unidad || 'UND'}`);
             saveToStorage();
             renderAll();
@@ -1196,6 +1545,7 @@
                 const newVal = Math.max(0, parseInt(rawValue, 10) || 0);
                 if (oldVal !== newVal) {
                     item[field] = newVal;
+                    if (field === 'fisico') markItemVerified(item);
                     updateKPIs();
                     saveToStorage();
                 } else {
@@ -1217,6 +1567,7 @@
             }
 
             item[field] = newVal;
+            if (field === 'fisico') markItemVerified(item);
             const labels = {
                 fisico: 'Existencia Física',
                 sistema: 'Stock Sistema (ERP)',
@@ -1239,6 +1590,7 @@
                 const newVal = String(rawValue || '').trim();
                 if (oldVal !== newVal) {
                     item[field] = newVal;
+                    if (newVal) markItemVerified(item);
                     saveToStorage();
                 } else {
                     setSyncBadge(CLOUD_API_URL ? 'online' : 'local', CLOUD_API_URL ? 'Nube Google en vivo' : 'Autoguardado');
@@ -1255,8 +1607,10 @@
             if (oldVal === newVal) return;
 
             item[field] = newVal;
+            if (newVal) markItemVerified(item);
             logAudit(item.sku, 'Reubicación Bodega', `Nueva ubicación anotada: "${newVal || 'Sin especificar'}"`);
             saveToStorage();
+            renderAll();
             showToast(`${item.sku}: Reubicación guardada`, 'success');
         }
 
@@ -1559,6 +1913,10 @@
                     'Clasificación ABC': item.abc,
                     'Stock Sistema': sis,
                     'Existencia Física': fis,
+                    'Diferencia': fis - sis,
+                    'Verificado Hoy': item.contadoHoy ? 'SÍ' : 'PENDIENTE',
+                    'Contado Por': item.contadoPor || '',
+                    'Hora Conteo': item.contadoHora || '',
                     'Observación': item.observacion || ''
                 };
             });
@@ -1594,9 +1952,10 @@
             container.innerHTML = auditLogs.map(log => `
                 <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start justify-between gap-3">
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-slate-200 text-slate-800 rounded">${escapeHtml(log.sku)}</span>
                             <span class="text-xs font-bold text-blue-700">${escapeHtml(log.accion)}</span>
+                            ${log.operador ? `<span class="px-2 py-0.5 text-[10px] font-semibold bg-sky-100 text-sky-800 rounded-full"><i class="fa-solid fa-user mr-1"></i>${escapeHtml(log.operador)}</span>` : ''}
                         </div>
                         <p class="text-xs text-slate-600 mt-1">${escapeHtml(log.detalle)}</p>
                     </div>
@@ -1692,6 +2051,7 @@
                 const serializedData = JSON.stringify(inventoryData, null, 4);
                 const serializedUrl = JSON.stringify(CLOUD_API_URL || "");
                 const serializedPin = JSON.stringify(ADMIN_PIN || "1234");
+                const serializedRec = JSON.stringify(RECOVERY_KEY || "RECUPERAR2026");
 
                 fullHtml = fullHtml.replace(
                     /\/\*EMBEDDED_DATA_START\*\/[\s\S]*?\/\*EMBEDDED_DATA_END\*\//,
@@ -1704,6 +2064,10 @@
                 fullHtml = fullHtml.replace(
                     /\/\*EMBEDDED_ADMIN_PIN_START\*\/[\s\S]*?\/\*EMBEDDED_ADMIN_PIN_END\*\//,
                     `/*EMBEDDED_ADMIN_PIN_START*/${serializedPin}/*EMBEDDED_ADMIN_PIN_END*/`
+                );
+                fullHtml = fullHtml.replace(
+                    /\/\*EMBEDDED_RECOVERY_KEY_START\*\/[\s\S]*?\/\*EMBEDDED_RECOVERY_KEY_END\*\//,
+                    `/*EMBEDDED_RECOVERY_KEY_START*/${serializedRec}/*EMBEDDED_RECOVERY_KEY_END*/`
                 );
 
                 const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
@@ -1726,3 +2090,4 @@
     </script>
 </body>
 </html>
+         
